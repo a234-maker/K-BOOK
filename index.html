@@ -181,7 +181,7 @@
               id="inputClass"
               type="text"
               autocomplete="off"
-              placeholder="請輸入班級或管理代碼(例如：301)"
+              placeholder="請輸入班級或管理代碼，例如：301"
               class="w-full px-4 py-3 rounded-xl bg-white/90 border border-black/10 text-sm text-apple-text placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-apple-blue/15 focus:border-apple-blue transition-all"
             />
           </div>
@@ -192,7 +192,7 @@
               id="inputStudentId"
               type="text"
               autocomplete="off"
-              placeholder="請輸入學號或管理員編號(例如：11311301)"
+              placeholder="請輸入學號或管理員編號，例如：11311401"
               class="w-full px-4 py-3 rounded-xl bg-white/90 border border-black/10 text-sm text-apple-text placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-apple-blue/15 focus:border-apple-blue transition-all"
             />
           </div>
@@ -203,7 +203,7 @@
               id="inputName"
               type="text"
               autocomplete="off"
-              placeholder="請輸入姓名(例如：王小明)"
+              placeholder="請輸入姓名，例如：王小明"
               class="w-full px-4 py-3 rounded-xl bg-white/90 border border-black/10 text-sm text-apple-text placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-apple-blue/15 focus:border-apple-blue transition-all"
             />
           </div>
@@ -599,7 +599,7 @@
     const GAS_CONFIG = {
       USE_MOCK_GAS: false,
       TARGET_SPREADSHEET_URL: '',
-      GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbzLBbI3i09qZ6QzuZ1xu0_S3QsrsBeuTT41s40uoFToTIkYySJHL-_LUaNLt868vZsdTQ/exec'
+      GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbyHjtnGKNHirxaTBo7D0B1IC8Fp0i-MBAHHJOWrzZEGAAYKpVfA3zRZW-uU65TnYCe5aw/exec'
     };
 
     const STORAGE_KEYS = {
@@ -791,10 +791,46 @@
         };
       },
 
+      /**
+       * 管理員專用：向 GAS 取得完整歷史借用紀錄（不覆蓋前端輕量快取）
+       */
+      async fetchAllBookingsFromCloud() {
+        if (!GAS_CONFIG.USE_MOCK_GAS && GAS_CONFIG.GAS_WEB_APP_URL) {
+          setCloudSyncing(true, '正在載入完整歷史資料庫...');
+          try {
+            const sep = GAS_CONFIG.GAS_WEB_APP_URL.includes('?') ? '&' : '?';
+            const res = await fetch(`${GAS_CONFIG.GAS_WEB_APP_URL}${sep}action=getAllBookings&_t=${Date.now()}`, {
+              method: 'GET',
+              redirect: 'follow'
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.ok && Array.isArray(data.bookings)) {
+                return data.bookings.map(r => ({
+                  ...r,
+                  date: normalizeDateKey(r.date),
+                  slot: normalizeSlotKey(r.slot),
+                  seatId: String(r.seatId || '').trim().toUpperCase(),
+                  className: String(r.className || '').trim(),
+                  studentId: String(r.studentId || '').trim(),
+                  name: String(r.name || '').trim()
+                }));
+              }
+            }
+          } catch (e) {
+            console.warn('載入完整歷史資料失敗，改用目前快取：', e);
+          } finally {
+            setCloudSyncing(false);
+          }
+        }
+        return this.getBookings();
+      },
+
       _mockRouter(action, payload) {
         switch (action) {
           case 'getInitialState':
           case 'getSchedules':
+          case 'getAllBookings':
             return { ok: true, schedules: this.getSchedules(), bookings: this.getBookings() };
 
           case 'verifyStudentLogin': {
@@ -1227,7 +1263,7 @@
     }
 
     async function enterSeatMapView() {
-      await GASCloudService.refreshFromCloud();
+      // 登入驗證成功時 GAS 已回傳最新時段與近期借用紀錄，直接沿用不再重複發送請求
       syncSelectedSlotWithSchedules();
 
       const now = new Date();
@@ -1732,7 +1768,6 @@
     }
 
     async function openQueryModal(mode = 'user') {
-      await GASCloudService.refreshFromCloud();
       const container = document.getElementById('queryListContainer');
       const titleEl = document.getElementById('modalQueryTitle');
       const subEl = document.getElementById('modalQuerySub');
@@ -1742,14 +1777,16 @@
       let records = [];
       if (mode === 'admin') {
         titleEl.textContent = 'GAS 雲端資料庫總表';
-        subEl.textContent = '顯示所有日期與晚自習借用紀錄';
-        records = GASCloudService.getBookings().sort((a, b) => normalizeDateKey(a.date).localeCompare(normalizeDateKey(b.date)));
+        subEl.textContent = '顯示所有日期與晚自習完整歷史借用紀錄';
+        const allRecords = await GASCloudService.fetchAllBookingsFromCloud();
+        records = allRecords.sort((a, b) => normalizeDateKey(a.date).localeCompare(normalizeDateKey(b.date)));
         latestQueryRecordsForExport = records;
         downloadBtn.classList.remove('hidden');
       } else {
+        await GASCloudService.refreshFromCloud();
         const u = appState.currentUser;
         titleEl.textContent = '我的借用時段查詢';
-        subEl.textContent = `${u.className} ${u.name}（${u.studentId}）的雲端借用紀錄`;
+        subEl.textContent = `${u.className} ${u.name}（${u.studentId}）近 30 天及未來的借用紀錄`;
         records = GASCloudService.getByUser(u.className, u.studentId, u.name);
         latestQueryRecordsForExport = [];
         downloadBtn.classList.add('hidden');
