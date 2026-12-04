@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>南高書院座位借用系統</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"SF Pro Display"', '"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            apple: {
+              bg: '#F5F5F7',
+              card: 'rgba(255, 255, 255, 0.86)',
+              blue: '#0071E3',
+              blueHover: '#0077ED',
+              text: '#1D1D1F',
+              subtext: '#6E6E73',
+              border: 'rgba(0, 0, 0, 0.08)',
+              red: '#FF3B30',
+              green: '#34C759',
+              pillar: '#8FAAD9',
+            }
+          },
+          boxShadow: {
+            'apple-sm': '0 2px 8px rgba(0, 0, 0, 0.04)',
+            'apple-md': '0 12px 32px rgba(0, 0, 0, 0.08)',
+            'apple-lg': '0 24px 60px rgba(0, 0, 0, 0.12)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F5F5F7;
+      background-image:
+        radial-gradient(at 15% 10%, rgba(0, 113, 227, 0.06) 0px, transparent 50%),
+        radial-gradient(at 85% 90%, rgba(143, 170, 217, 0.12) 0px, transparent 50%);
+      color: #1D1D1F;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+    }
+
+    .apple-scrollbar::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .apple-scrollbar::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.03);
+      border-radius: 9999px;
+    }
+    .apple-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.18);
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    .apple-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.32);
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-modal {
+      animation: modalPop 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 平面座位圖基準畫布：1220 x 1720，搭配自動縮放或手動縮放按鈕檢視 */
+    .floorplan-stage {
+      position: relative;
+      width: 1220px;
+      height: 1720px;
+      background: #FFFFFF;
+      border-radius: 20px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-apple-blue/20 selection:text-apple-blue">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 glass-panel border-b border-black/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-apple-text to-gray-700 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <span class="font-semibold tracking-tight text-sm sm:text-base text-apple-text">南高書院座位借用系統</span>
+        <span id="headerRoleBadge" class="hidden text-xs font-medium px-2.5 py-0.5 rounded-full"></span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="cloudStatusPill" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/[0.04] text-xs font-medium text-apple-subtext transition-all">
+          <span id="cloudDot" class="w-2 h-2 rounded-full bg-apple-green"></span>
+          <span id="cloudText" class="hidden sm:inline">GAS 雲端試算表已連線</span>
+          <span class="sm:hidden">GAS 已同步</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容容器 -->
+  <main class="flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
+
+    <!-- =========================================================
+         視圖 A：南高書院使用者登入介面 (由 GAS 驗證帳密)
+    ========================================================== -->
+    <section id="viewLogin" class="w-full max-w-md animate-fade-up">
+      <div class="glass-panel rounded-[28px] shadow-apple-lg p-7 sm:p-10 relative overflow-hidden">
+        <div class="text-center mb-7">
+          <p class="text-xs font-semibold uppercase tracking-widest text-apple-blue mb-1.5">NANGAO ACADEMY · GAS CLOUD</p>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-apple-text leading-snug">
+            南高書院座位<br />登記系統
+          </h1>
+        </div>
+
+        <!-- 即時時間與座位資訊卡 -->
+        <div class="bg-black/[0.03] rounded-2xl p-4 mb-6 space-y-2.5 border border-black/[0.04]">
+          <div class="flex items-center justify-between text-sm">
+            <span class="text-apple-subtext flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-apple-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/>
+              </svg>
+              目前時間
+            </span>
+            <span id="liveClock" class="font-semibold tabular-nums text-apple-text">2026/12/04 08:44</span>
+          </div>
+          <div class="h-px bg-black/[0.06]"></div>
+          <div class="grid grid-cols-2 gap-3 pt-0.5">
+            <div class="bg-white/80 rounded-xl px-3 py-2 text-center shadow-apple-sm">
+              <div class="text-[11px] text-apple-subtext mb-0.5">總座位數</div>
+              <div class="text-lg font-bold text-apple-text tabular-nums"><span id="loginTotalSeats">225</span> <span class="text-xs font-normal text-apple-subtext">位</span></div>
+            </div>
+            <div class="bg-white/80 rounded-xl px-3 py-2 text-center shadow-apple-sm">
+              <div class="text-[11px] text-apple-subtext mb-0.5">今日剩餘座位</div>
+              <div class="text-lg font-bold text-apple-blue tabular-nums"><span id="loginRemainingSeats">225</span> <span class="text-xs font-normal text-apple-subtext">位</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 登入表單 -->
+        <form id="loginForm" class="space-y-4" onsubmit="return false;">
+          <div>
+            <label for="inputClass" class="block text-xs font-medium text-apple-subtext mb-1.5 ml-1">班級（管理員請輸入 ADMIN）</label>
+            <input
+              id="inputClass"
+              type="text"
+              autocomplete="off"
+              placeholder="請輸入班級或管理代碼（例如：301）"
+              class="w-full px-4 py-3 rounded-xl bg-white/90 border border-black/10 text-sm text-apple-text placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-apple-blue/15 focus:border-apple-blue transition-all"
+            />
+          </div>
+
+          <div>
+            <label for="inputStudentId" class="block text-xs font-medium text-apple-subtext mb-1.5 ml-1">學號／管理員編號</label>
+            <input
+              id="inputStudentId"
+              type="text"
+              autocomplete="off"
+              placeholder="請輸入學號或管理員編號（例如：S11311301）"
+              class="w-full px-4 py-3 rounded-xl bg-white/90 border border-black/10 text-sm text-apple-text placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-apple-blue/15 focus:border-apple-blue transition-all"
+            />
+          </div>
+
+          <div>
+            <label for="inputName" class="block text-xs font-medium text-apple-subtext mb-1.5 ml-1">姓名</label>
+            <input
+              id="inputName"
+              type="text"
+              autocomplete="off"
+              placeholder="請輸入姓名（例如：王小明）"
+              class="w-full px-4 py-3 rounded-xl bg-white/90 border border-black/10 text-sm text-apple-text placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-apple-blue/15 focus:border-apple-blue transition-all"
+            />
+          </div>
+
+          <div class="pt-2">
+            <button
+              type="button"
+              id="btnUserLogin"
+              class="w-full py-3.5 rounded-xl bg-apple-blue hover:bg-apple-blueHover active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-apple-blue/25 transition-all cursor-pointer"
+            >
+              登入
+            </button>
+          </div>
+        </form>
+
+        <!-- 底部管理員登入按鈕（維持原本精簡介面） -->
+        <div class="mt-6 pt-5 border-t border-black/[0.06] flex items-center justify-end gap-3">
+          <button
+            type="button"
+            id="btnAdminLogin"
+            class="px-4 py-2 rounded-xl bg-apple-text hover:bg-gray-800 active:scale-[0.98] text-white text-xs font-medium shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+            管理員登入
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         視圖 E / G：南高書院座位借用圖 (使用者前台 & 管理者後端)
+    ========================================================== -->
+    <section id="viewSeatMap" class="hidden w-full max-w-7xl animate-fade-up space-y-6">
+
+      <!-- 使用者資訊與晚自習時段顯示列 -->
+      <div class="glass-panel rounded-3xl shadow-apple-md p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div id="userAvatar" class="w-11 h-11 rounded-2xl bg-apple-blue/10 text-apple-blue font-bold flex items-center justify-center text-base">
+            學
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="welcomeTitle" class="text-lg font-bold text-apple-text">使用者</h2>
+              <span id="welcomeMeta" class="text-xs px-2.5 py-0.5 rounded-full bg-black/[0.05] text-apple-subtext font-medium">301 · S11311401</span>
+            </div>
+            <p id="modeDescription" class="text-xs text-apple-subtext mt-0.5">
+              請先選擇日期與晚自習時段，接著點選下方空座位並按「確定登記」（每人每日僅能登記一次）。
+            </p>
+          </div>
+        </div>
+
+        <!-- 時段選擇器 -->
+        <div id="slotSegmentedControl" class="bg-black/[0.05] p-1 rounded-xl inline-flex flex-wrap items-center gap-1 self-start md:self-auto"></div>
+      </div>
+
+      <!-- 管理員專用：晚自習開設與時間區間設定面板 -->
+      <div id="adminSchedulePanel" class="hidden glass-panel rounded-3xl shadow-apple-md p-5 sm:p-7 border border-apple-blue/15">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-apple-blue bg-apple-blue/10 px-2.5 py-0.5 rounded-full">管理員晚自習設定 · 雲端同步</span>
+            <h3 class="text-base sm:text-lg font-bold text-apple-text mt-1.5">晚自習開設與時間區間調整</h3>
+            <p class="text-xs text-apple-subtext mt-0.5">設定晚自習是否開設與開始／結束時間，儲存後立即同步更新。</p>
+          </div>
+          <button
+            type="button"
+            id="btnSaveScheduleConfig"
+            class="px-5 py-2.5 rounded-xl bg-apple-blue hover:bg-apple-blueHover active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-md shadow-apple-blue/20 transition-all cursor-pointer shrink-0"
+          >
+            儲存並同步時段設定
+          </button>
+        </div>
+
+        <div id="scheduleConfigList" class="grid grid-cols-1 gap-3.5"></div>
+      </div>
+
+      <!-- 日期選擇器區塊 -->
+      <div class="glass-panel rounded-3xl shadow-apple-md p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-semibold text-apple-subtext">日期</span>
+            <div class="flex items-center gap-2 bg-black/[0.04] px-3 py-1.5 rounded-xl">
+              <button type="button" id="btnPrevMonth" class="p-1 rounded-lg hover:bg-white text-apple-text transition-colors cursor-pointer" title="上個月">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <span id="calendarMonthLabel" class="text-base font-bold tracking-tight text-apple-text min-w-[110px] text-center tabular-nums">2026年 12月</span>
+              <button type="button" id="btnNextMonth" class="p-1 rounded-lg hover:bg-white text-apple-text transition-colors cursor-pointer" title="下個月">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap text-xs text-apple-subtext">
+            <span>目前選擇：</span>
+            <span id="selectedDateBadge" class="font-semibold text-apple-blue bg-apple-blue/10 px-3 py-1 rounded-full tabular-nums">2026/12/04</span>
+            <span id="selectedSlotBadge" class="font-medium text-apple-text bg-black/[0.05] px-2.5 py-1 rounded-full">晚自習 17:30-21:00</span>
+          </div>
+        </div>
+
+        <!-- 每日月曆格子 -->
+        <div class="bg-white/75 rounded-2xl border border-black/[0.06] p-3 sm:p-4">
+          <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-apple-subtext mb-2">
+            <div class="text-red-400">日</div>
+            <div>一</div>
+            <div>二</div>
+            <div>三</div>
+            <div>四</div>
+            <div>五</div>
+            <div class="text-apple-blue">六</div>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- 完整平面座位借用圖區塊（依據座位圖 225 席完整配置） -->
+      <div class="glass-panel rounded-3xl shadow-apple-md p-5 sm:p-7">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-apple-text">點選欲借用的座位（全區平面圖）</h3>
+            <p id="seatMapSubtitle" class="text-xs text-apple-subtext mt-0.5">
+              共 <span id="mapTotalCount" class="font-semibold text-apple-text">225</span> 席 · 剩餘 <span id="mapRemainingCount" class="font-semibold text-apple-blue">225</span> 席可借用
+              <span id="selectedSeatInlineBadge" class="hidden ml-2 px-2 py-0.5 rounded-full bg-apple-blue/10 text-apple-blue font-semibold">已選取：</span>
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 text-xs text-apple-subtext">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-white border border-gray-300 inline-block"></span> 可借用</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-apple-blue inline-block"></span> 已選取</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-gray-200 border border-gray-300 inline-block"></span> 已鎖定</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#1F242D] inline-block"></span> 柱／牆</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 border border-slate-300 inline-block"></span> 書庫／教師桌</span>
+
+            <!-- 縮放控制列（方便手機或小螢幕檢視 225 席細節） -->
+            <div class="inline-flex items-center gap-1 bg-black/[0.04] rounded-lg p-0.5 ml-1">
+              <button type="button" id="btnZoomOut" class="px-2 py-0.5 rounded hover:bg-white text-apple-text font-semibold cursor-pointer" title="縮小">−</button>
+              <button type="button" id="btnZoomFit" class="px-2 py-0.5 rounded hover:bg-white text-apple-text font-medium cursor-pointer" title="符合視窗寬度">符合</button>
+              <button type="button" id="btnZoom100" class="px-2 py-0.5 rounded hover:bg-white text-apple-text font-medium cursor-pointer" title="100% 原尺寸">100%</button>
+              <button type="button" id="btnZoomIn" class="px-2 py-0.5 rounded hover:bg-white text-apple-text font-semibold cursor-pointer" title="放大">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 平面圖捲動視窗 -->
+        <div id="floorplanViewport" class="overflow-x-auto pb-3 apple-scrollbar bg-black/[0.02] rounded-2xl p-3 sm:p-4 border border-black/[0.06]">
+          <div id="floorplanStage" class="floorplan-stage mx-auto"></div>
+        </div>
+
+        <!-- 底部操作按鈕區 -->
+        <div class="mt-7 pt-5 border-t border-black/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div id="userActionGroup" class="flex flex-wrap items-center justify-center sm:justify-start gap-3 w-full sm:w-auto">
+            <button
+              type="button"
+              id="btnConfirmBook"
+              class="flex-1 sm:flex-none px-7 py-3 rounded-xl bg-apple-blue hover:bg-apple-blueHover active:scale-[0.98] text-white font-semibold text-sm shadow-md shadow-apple-blue/25 transition-all cursor-pointer"
+            >
+              確定登記
+            </button>
+            <button
+              type="button"
+              id="btnQueryRecords"
+              class="flex-1 sm:flex-none px-7 py-3 rounded-xl bg-white hover:bg-gray-50 active:scale-[0.98] text-apple-text border border-black/10 font-semibold text-sm shadow-apple-sm transition-all cursor-pointer"
+            >
+              登記查詢
+            </button>
+          </div>
+
+          <div id="adminActionGroup" class="hidden flex-wrap items-center justify-center sm:justify-start gap-3 w-full sm:w-auto">
+            <button
+              type="button"
+              id="btnAdminViewDB"
+              class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-apple-text hover:bg-gray-800 active:scale-[0.98] text-white font-semibold text-sm shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/>
+              </svg>
+              檢視雲端資料庫總表
+            </button>
+            <span class="text-xs text-apple-subtext">點擊空位可直接幫學生登記；點擊已鎖定座位可取消借用</span>
+          </div>
+
+          <button
+            type="button"
+            id="btnLogout"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-black/[0.05] hover:bg-red-50 hover:text-apple-red active:scale-[0.98] text-apple-text font-semibold text-sm transition-all cursor-pointer"
+          >
+            登出
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       共用 Modal 容器群組
+  ========================================================== -->
+
+  <!-- 1. 提醒 / 帳號驗證視窗 -->
+  <div id="modalAlert" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-apple-lg max-w-sm w-full p-6 animate-modal border border-black/5">
+      <div id="modalAlertIcon" class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+      </div>
+      <h3 id="modalAlertTitle" class="text-lg font-bold text-center text-apple-text mb-2">驗證提醒</h3>
+      <div id="modalAlertBody" class="text-sm text-apple-subtext leading-relaxed mb-6"></div>
+      <button type="button" id="btnModalAlertOk" class="w-full py-3 rounded-xl bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-sm transition-all cursor-pointer">
+        確定
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. 登記查詢視窗 -->
+  <div id="modalQuery" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-apple-lg max-w-lg w-full p-6 animate-modal border border-black/5 flex flex-col max-h-[82vh]">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="modalQueryTitle" class="text-lg font-bold text-apple-text">借用時段查詢</h3>
+          <p id="modalQuerySub" class="text-xs text-apple-subtext mt-0.5">同步自 Google 雲端試算表</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="btnDownloadQueryCSV"
+            class="hidden px-3 py-1.5 rounded-xl bg-apple-text hover:bg-gray-800 text-white text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            下載資料
+          </button>
+          <span id="modalQueryCount" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-apple-blue/10 text-apple-blue">0 筆</span>
+        </div>
+      </div>
+
+      <div id="queryListContainer" class="flex-1 overflow-y-auto apple-scrollbar pr-1 space-y-2.5 min-h-[180px] max-h-[340px]"></div>
+
+      <div class="mt-5 pt-4 border-t border-black/[0.06]">
+        <button type="button" id="btnModalQueryOk" class="w-full py-3 rounded-xl bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-sm transition-all cursor-pointer">
+          確定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 管理者：新增座位借用視窗 -->
+  <div id="modalAdminBook" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-apple-lg max-w-sm w-full p-6 animate-modal border border-black/5">
+      <div class="mb-4">
+        <span class="text-xs font-semibold text-apple-blue bg-apple-blue/10 px-2.5 py-1 rounded-full">後端代為登記</span>
+        <h3 class="text-lg font-bold text-apple-text mt-2">登記座位 <span id="adminBookSeatLabel" class="text-apple-blue">A301</span></h3>
+        <p id="adminBookMeta" class="text-xs text-apple-subtext mt-0.5">2026/12/04 · 晚自習 17:30-21:00</p>
+      </div>
+
+      <div class="space-y-3 mb-5">
+        <div>
+          <label class="block text-xs font-medium text-apple-subtext mb-1">班級</label>
+          <input id="adminInputClass" type="text" placeholder="請輸入班級（例如：301）" class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 text-sm focus:outline-none focus:ring-4 focus:ring-apple-blue/15 focus:border-apple-blue" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-apple-subtext mb-1">姓名</label>
+          <input id="adminInputName" type="text" placeholder="請輸入學生姓名" class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 text-sm focus:outline-none focus:ring-4 focus:ring-apple-blue/15 focus:border-apple-blue" />
+        </div>
+        <p id="adminBookError" class="hidden text-xs text-apple-red font-medium"></p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" id="btnAdminBookCancel" class="py-2.5 rounded-xl bg-black/[0.05] hover:bg-black/[0.1] text-apple-text font-semibold text-sm transition-all cursor-pointer">
+          取消
+        </button>
+        <button type="button" id="btnAdminBookConfirm" class="py-2.5 rounded-xl bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-sm transition-all cursor-pointer">
+          確定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 管理者：取消已鎖定座位視窗 -->
+  <div id="modalAdminCancel" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-apple-lg max-w-sm w-full p-6 animate-modal border border-black/5">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-apple-red flex items-center justify-center mx-auto mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-center text-apple-text mb-1">是否取消此座位借用？</h3>
+      <p id="adminCancelInfo" class="text-sm text-center text-apple-subtext mb-6 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" id="btnAdminCancelNo" class="py-2.5 rounded-xl bg-black/[0.05] hover:bg-black/[0.1] text-apple-text font-semibold text-sm transition-all cursor-pointer">
+          返回
+        </button>
+        <button type="button" id="btnAdminCancelYes" class="py-2.5 rounded-xl bg-apple-red hover:bg-red-600 text-white font-semibold text-sm transition-all cursor-pointer">
+          確定取消
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 雲端試算表帳密管理與更換說明視窗（完整保留） -->
+  <div id="modalSheetPreview" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-apple-lg max-w-2xl w-full p-6 animate-modal border border-black/5 flex flex-col max-h-[84vh]">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <span class="text-[11px] font-semibold text-apple-blue bg-apple-blue/10 px-2.5 py-0.5 rounded-full">Google Sheets 雲端資料庫</span>
+          <h3 class="text-lg font-bold text-apple-text mt-1">雲端試算表帳密管理與更換說明</h3>
+        </div>
+        <button type="button" id="btnCloseSheetPreviewTop" class="p-2 rounded-xl hover:bg-black/[0.05] text-apple-subtext cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto apple-scrollbar space-y-4 pr-1 text-xs">
+        <div class="p-3.5 rounded-2xl bg-blue-50/70 border border-apple-blue/15 space-y-1.5">
+          <div class="font-bold text-apple-text">目前綁定的 Google 雲端試算表</div>
+          <p class="text-apple-subtext break-all">
+            <a id="sheetLinkDisplay" href="https://docs.google.com/spreadsheets/d/1d0fZz2SHvEfU0lRUeTIM3LNUvOZEvaGLvy35KAydPCQ/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer" class="text-apple-blue underline font-medium">
+              https://docs.google.com/spreadsheets/d/1d0fZz2SHvEfU0lRUeTIM3LNUvOZEvaGLvy35KAydPCQ/edit?gid=0#gid=0
+            </a>
+          </p>
+          <p class="text-apple-subtext leading-relaxed">
+            【後續更換雲端試算表提示位置】請在 GAS 程式最上方修改 <code class="font-mono text-apple-blue">CLOUD_SHEET_CONFIG.GOOGLE_SHEET_URL</code>，並在前端程式修改 <code class="font-mono text-apple-blue">GAS_CONFIG.TARGET_SPREADSHEET_URL</code> 與 <code class="font-mono text-apple-blue">GAS_CONFIG.GAS_WEB_APP_URL</code>。
+          </p>
+        </div>
+
+        <div>
+          <div class="font-bold text-apple-text mb-1.5">1. 工作表「管理員帳密表」（已先建立管理員，可在試算表自行新增、建立、修改）</div>
+          <div class="overflow-x-auto rounded-xl border border-black/10">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-black/[0.04] text-apple-subtext">
+                <tr>
+                  <th class="py-2 px-3">A欄：管理代碼</th>
+                  <th class="py-2 px-3">B欄：管理員編號</th>
+                  <th class="py-2 px-3">C欄：姓名</th>
+                  <th class="py-2 px-3">D欄：權限說明</th>
+                </tr>
+              </thead>
+              <tbody id="previewAdminTable" class="divide-y divide-black/[0.06] text-apple-text"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="font-bold text-apple-text mb-1.5">2. 工作表「學生帳密表」（請在雲端試算表自行新增、建立、修改）</div>
+          <div class="p-3 rounded-xl bg-black/[0.025] border border-black/[0.06] text-apple-subtext leading-relaxed">
+            欄位格式：<strong>A欄 班級</strong>、<strong>B欄 學號</strong>、<strong>C欄 姓名</strong>、<strong>D欄 狀態</strong>（留白或填「啟用」即可登入；填「停用」則禁止登入）。新增或修改帳密與姓名後直接儲存試算表即可生效。
+          </div>
+        </div>
+
+        <div>
+          <div class="font-bold text-apple-text mb-1.5">3. 工作表「時段設定表」（晚自習）</div>
+          <div class="overflow-x-auto rounded-xl border border-black/10">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-black/[0.04] text-apple-subtext">
+                <tr>
+                  <th class="py-2 px-3">時段名稱</th>
+                  <th class="py-2 px-3">開始時間</th>
+                  <th class="py-2 px-3">結束時間</th>
+                  <th class="py-2 px-3">開放狀態</th>
+                </tr>
+              </thead>
+              <tbody id="previewScheduleTable" class="divide-y divide-black/[0.06] text-apple-text"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 pt-4 border-t border-black/[0.06]">
+        <button type="button" id="btnCloseSheetPreview" class="w-full py-3 rounded-xl bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-sm transition-all cursor-pointer">
+          關閉
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 輕提示 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+    <div class="bg-apple-text/90 backdrop-blur-md text-white text-xs sm:text-sm font-medium px-5 py-3 rounded-full shadow-apple-lg flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-apple-green"></span>
+      <span id="toastText">已同步至 GAS 雲端試算表</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 【雲端試算表與 GAS 網址設定區 · 後續更換雲端試算表請改這裡】
+     * 1. TARGET_SPREADSHEET_URL：目前綁定的 Google 雲端試算表連結（更換試算表時請同步更新）
+     * 2. GAS_WEB_APP_URL：部署 GAS 後取得的 /exec 網址
+     * 3. USE_MOCK_GAS：false 代表正式連線 GAS 雲端試算表；true 代表單機離線測試
+     * ============================================================================
+     */
+    const GAS_CONFIG = {
+      USE_MOCK_GAS: false,
+      TARGET_SPREADSHEET_URL: 'https://docs.google.com/spreadsheets/d/1d0fZz2SHvEfU0lRUeTIM3LNUvOZEvaGLvy35KAydPCQ/edit?gid=0#gid=0',
+      GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbwrMDChcZNF6yigpukKRxOCAcFNAwbxeE6MRhPwr4A0W7f90yweCGvODrk6_ti89ox_XA/exec'
+    };
+
+    const STORAGE_KEYS = {
+      BOOKINGS: 'nangao_gas_bookings_cache_v5',
+      STUDENTS: 'nangao_gas_students_cache_v5',
+      ADMINS: 'nangao_gas_admins_cache_v5',
+      SCHEDULES: 'nangao_gas_schedules_cache_v5'
+    };
+
+    // 每日每人僅能登記一次的提示訊息（保留原規範）
+    const DAILY_LIMIT_MESSAGE = '您今日已經借用過座位，每人每日僅能登記一次！';
+
+    /**
+     * 將各種日期格式（YYYY-MM-DD、YYYY/M/D、Date 物件等）統一正規化為 YYYY-MM-DD
+     */
+    function normalizeDateKey(dateVal) {
+      if (!dateVal) return '';
+      const str = String(dateVal).trim().replace(/^'/, '');
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        return str.slice(0, 10);
+      }
+      if (/^\d{4}\/\d{1,2}\/\d{1,2}/.test(str)) {
+        const parts = str.split(' ')[0].split('/');
+        return `${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`;
+      }
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      }
+      return str.replaceAll('/', '-');
+    }
+
+    function normalizeSlotKey(slotVal) {
+      return String(slotVal || '').trim().replace(/\s+/g, ' ');
+    }
+
+    /**
+     * 僅用於畫面顯示：將姓名的第二個字替換為大寫英文字母 O
+     * - 兩字姓名（例如：王小）-> 王O
+     * - 三字以上姓名（例如：王小明、陳美玲、林志豪）-> 王O明、陳O玲、林O豪
+     * - 原始姓名資料本身不會被修改
+     */
+    function maskSeatDisplayName(rawName) {
+      const chars = Array.from(String(rawName || '').trim());
+      if (chars.length < 2) {
+        return chars.join('');
+      }
+      chars[1] = 'O';
+      return chars.join('');
+    }
+
+    /**
+     * 僅用於畫面顯示：將班級格式化為「xxx班」（若原班級已含「班」字則保留原樣）
+     */
+    function formatSeatDisplayClass(rawClass) {
+      const cls = String(rawClass || '').trim();
+      if (!cls) return '';
+      return cls.endsWith('班') ? cls : `${cls}班`;
+    }
+
+    /**
+     * 判斷一筆借用紀錄是否屬於指定學生（優先以學號比對，若無學號則以班級＋姓名比對）
+     */
+    function isSameStudentBooking(record, user) {
+      if (!record || !user) return false;
+      const recSid = String(record.studentId || '').trim().toUpperCase();
+      const usrSid = String(user.studentId || '').trim().toUpperCase();
+      const recClass = String(record.className || '').trim().toUpperCase();
+      const usrClass = String(user.className || '').trim().toUpperCase();
+      const recName = String(record.name || '').trim();
+      const usrName = String(user.name || '').trim();
+
+      if (usrSid && recSid) {
+        return recSid === usrSid;
+      }
+      return Boolean(usrClass && usrName && recClass === usrClass && recName === usrName);
+    }
+
+    const GASCloudService = {
+      init() {
+        try {
+          if (!localStorage.getItem(STORAGE_KEYS.STUDENTS)) {
+            localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify([]));
+          }
+
+          if (!localStorage.getItem(STORAGE_KEYS.ADMINS)) {
+            localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify([
+              { code: 'ADMIN', adminId: 'ADMIN001', name: '書院管理員', roleTitle: '總務/書院管理員' },
+              { code: 'ADMIN', adminId: 'ADMIN002', name: '圖書組長', roleTitle: '閱覽室管理員' }
+            ]));
+          }
+
+          if (!localStorage.getItem(STORAGE_KEYS.SCHEDULES)) {
+            localStorage.setItem(STORAGE_KEYS.SCHEDULES, JSON.stringify([
+              { key: 'evening', label: '晚自習', startTime: '17:30', endTime: '21:00', enabled: true }
+            ]));
+          }
+
+          if (!localStorage.getItem(STORAGE_KEYS.BOOKINGS)) {
+            localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify([]));
+          }
+        } catch (err) {
+          console.error('初始化快取失敗：', err);
+        }
+      },
+
+      applyServerState(data) {
+        if (!data) return;
+        if (Array.isArray(data.bookings)) {
+          const normalizedBookings = data.bookings.map(r => ({
+            ...r,
+            date: normalizeDateKey(r.date),
+            slot: normalizeSlotKey(r.slot),
+            seatId: String(r.seatId || '').trim().toUpperCase(),
+            className: String(r.className || '').trim(),
+            studentId: String(r.studentId || '').trim(),
+            name: String(r.name || '').trim()
+          }));
+          localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(normalizedBookings));
+        }
+        if (Array.isArray(data.schedules)) {
+          const eveningOnly = data.schedules.filter(s => s.key === 'evening' || s.label === '晚自習');
+          const finalSchedules = eveningOnly.length > 0
+            ? eveningOnly
+            : [{ key: 'evening', label: '晚自習', startTime: '17:30', endTime: '21:00', enabled: true }];
+          localStorage.setItem(STORAGE_KEYS.SCHEDULES, JSON.stringify(finalSchedules));
+        }
+      },
+
+      async callGAS(action, payload = {}) {
+        setCloudSyncing(true, `GAS 同步中（${action}）...`);
+        try {
+          if (!GAS_CONFIG.USE_MOCK_GAS && GAS_CONFIG.GAS_WEB_APP_URL) {
+            const sep = GAS_CONFIG.GAS_WEB_APP_URL.includes('?') ? '&' : '?';
+            const url = `${GAS_CONFIG.GAS_WEB_APP_URL}${sep}_t=${Date.now()}`;
+            const res = await fetch(url, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action, payload })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (data && data.ok) {
+              this.applyServerState(data);
+            }
+            return data;
+          }
+
+          await delay(200);
+          const mockRes = this._mockRouter(action, payload);
+          if (mockRes && mockRes.ok) {
+            this.applyServerState(mockRes);
+          }
+          return mockRes;
+        } catch (err) {
+          console.error('GAS 連線錯誤：', err);
+          return { ok: false, message: '無法連線至 GAS 雲端資料庫，請確認 GAS 部署網址與權限設定。' };
+        } finally {
+          setCloudSyncing(false);
+        }
+      },
+
+      async refreshFromCloud() {
+        if (!GAS_CONFIG.USE_MOCK_GAS && GAS_CONFIG.GAS_WEB_APP_URL) {
+          try {
+            const sep = GAS_CONFIG.GAS_WEB_APP_URL.includes('?') ? '&' : '?';
+            const res = await fetch(`${GAS_CONFIG.GAS_WEB_APP_URL}${sep}action=getInitialState&_t=${Date.now()}`, {
+              method: 'GET',
+              redirect: 'follow'
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.ok) {
+                this.applyServerState(data);
+                return data;
+              }
+            }
+          } catch (e) {
+            console.warn('GET 同步失敗，改走 POST：', e);
+          }
+          return await this.callGAS('getInitialState', {});
+        }
+        return {
+          ok: true,
+          schedules: this.getSchedules(),
+          bookings: this.getBookings()
+        };
+      },
+
+      _mockRouter(action, payload) {
+        switch (action) {
+          case 'getInitialState':
+          case 'getSchedules':
+            return { ok: true, schedules: this.getSchedules(), bookings: this.getBookings() };
+
+          case 'verifyStudentLogin': {
+            const matched = this.getStudents().find(s =>
+              s.active &&
+              s.className.trim().toUpperCase() === payload.className &&
+              s.studentId.trim().toUpperCase() === payload.studentId &&
+              s.name.trim() === payload.name
+            );
+            if (!matched) {
+              return { ok: false, message: '查無此學生帳密資料，請確認班級、學號、姓名是否已於雲端試算表建立。' };
+            }
+            return {
+              ok: true,
+              user: { role: 'user', ...matched },
+              schedules: this.getSchedules(),
+              bookings: this.getBookings()
+            };
+          }
+
+          case 'verifyAdminLogin': {
+            const matched = this.getAdmins().find(a =>
+              a.code.trim().toUpperCase() === payload.className &&
+              a.adminId.trim().toUpperCase() === payload.studentId &&
+              a.name.trim() === payload.name
+            );
+            if (!matched) {
+              return { ok: false, message: '管理員帳密驗證未通過，請確認輸入的資料是否正確。' };
+            }
+            return {
+              ok: true,
+              user: { role: 'admin', className: matched.code, studentId: matched.adminId, name: matched.name },
+              schedules: this.getSchedules(),
+              bookings: this.getBookings()
+            };
+          }
+
+          case 'updateSchedules':
+            return { ok: true, schedules: payload.schedules, bookings: this.getBookings() };
+
+          case 'addBooking': {
+            const list = this.getBookings();
+            const targetDate = normalizeDateKey(payload.date);
+            const targetSlot = normalizeSlotKey(payload.slot);
+            const targetSeat = String(payload.seatId || '').trim().toUpperCase();
+
+            // 學生模式後端/模擬端二次防護：同一天不可重複登記（跨日期互不影響）
+            if (payload.enforceDailyLimit && payload.studentUser) {
+              const alreadyBookedOnDate = list.some(r =>
+                normalizeDateKey(r.date) === targetDate &&
+                isSameStudentBooking(r, payload.studentUser)
+              );
+              if (alreadyBookedOnDate) {
+                return {
+                  ok: false,
+                  code: 'DAILY_LIMIT_REACHED',
+                  message: DAILY_LIMIT_MESSAGE,
+                  bookings: list,
+                  schedules: this.getSchedules()
+                };
+              }
+            }
+
+            const exists = list.some(r =>
+              normalizeDateKey(r.date) === targetDate &&
+              normalizeSlotKey(r.slot) === targetSlot &&
+              String(r.seatId || '').trim().toUpperCase() === targetSeat
+            );
+            if (exists) {
+              return { ok: false, message: '該座位已被其他人借用或鎖定！', bookings: list, schedules: this.getSchedules() };
+            }
+
+            const cleanPayload = { ...payload };
+            delete cleanPayload.enforceDailyLimit;
+            delete cleanPayload.studentUser;
+
+            list.push({
+              ...cleanPayload,
+              id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              date: targetDate,
+              slot: targetSlot,
+              seatId: targetSeat,
+              createdAt: formatDateTime(new Date())
+            });
+            return { ok: true, bookings: list, schedules: this.getSchedules() };
+          }
+
+          case 'removeBooking': {
+            const targetDate = normalizeDateKey(payload.date);
+            const targetSlot = normalizeSlotKey(payload.slot);
+            const targetSeat = String(payload.seatId || '').trim().toUpperCase();
+            const list = this.getBookings().filter(r => !(
+              normalizeDateKey(r.date) === targetDate &&
+              normalizeSlotKey(r.slot) === targetSlot &&
+              String(r.seatId || '').trim().toUpperCase() === targetSeat
+            ));
+            return { ok: true, bookings: list, schedules: this.getSchedules() };
+          }
+
+          default:
+            return { ok: false, message: '未知的操作指令' };
+        }
+      },
+
+      getStudents() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STUDENTS) || '[]'); } catch (e) { return []; }
+      },
+
+      getAdmins() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMINS) || '[]'); } catch (e) { return []; }
+      },
+
+      getSchedules() {
+        try {
+          const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.SCHEDULES) || '[]');
+          const eveningOnly = list.filter(s => s.key === 'evening' || s.label === '晚自習');
+          return eveningOnly.length > 0
+            ? eveningOnly
+            : [{ key: 'evening', label: '晚自習', startTime: '17:30', endTime: '21:00', enabled: true }];
+        } catch (e) {
+          return [{ key: 'evening', label: '晚自習', startTime: '17:30', endTime: '21:00', enabled: true }];
+        }
+      },
+
+      getEnabledSlotStrings() {
+        return this.getSchedules()
+          .filter(s => s.enabled)
+          .map(s => normalizeSlotKey(`${s.label} ${s.startTime}-${s.endTime}`));
+      },
+
+      getBookings() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKINGS) || '[]'); } catch (e) { return []; }
+      },
+
+      getByDateAndSlot(date, slot) {
+        const dKey = normalizeDateKey(date);
+        const sKey = normalizeSlotKey(slot);
+        return this.getBookings().filter(r =>
+          normalizeDateKey(r.date) === dKey && normalizeSlotKey(r.slot) === sKey
+        );
+      },
+
+      /**
+       * 查詢特定學生在指定「單一日期」的所有借用紀錄（不同日期互不影響）
+       */
+      getStudentBookingsOnDate(user, date) {
+        if (!user) return [];
+        const dKey = normalizeDateKey(date);
+        return this.getBookings().filter(r =>
+          normalizeDateKey(r.date) === dKey && isSameStudentBooking(r, user)
+        );
+      },
+
+      getByUser(className, studentId, name) {
+        return this.getBookings()
+          .filter(r => isSameStudentBooking(r, { className, studentId, name }))
+          .sort((a, b) => normalizeDateKey(a.date).localeCompare(normalizeDateKey(b.date)));
+      }
+    };
+
+    /**
+     * ============================================================================
+     * 依據「座位圖.png」100% 精準建立的 225 個座位座標與結構元件
+     * 畫布基準尺寸：1220 x 1720
+     * ============================================================================
+     */
+    function buildFloorplanLayout() {
+      const seats = [];
+      const structures = [];
+
+      function addHorizontalRow(xStart, y, w, h, gapX, labels) {
+        labels.forEach((label, idx) => {
+          seats.push({ id: label, x: xStart + idx * (w + gapX), y, w, h });
+        });
+      }
+
+      function addVerticalCol(x, yStart, w, h, gapY, labels) {
+        labels.forEach((label, idx) => {
+          seats.push({ id: label, x, y: yStart + idx * (h + gapY), w, h });
+        });
+      }
+
+      function addStruct(x, y, w, h, text, kind = 'pillar') {
+        structures.push({ x, y, w, h, text, kind });
+      }
+
+      // ---------------- 1. 右側靠牆單排：A00~A06、柱、門口、B00~B11、柱 (共 19 席) ----------------
+      addVerticalCol(1152, 16, 52, 50, 4, ['A00', 'A01', 'A02', 'A03', 'A04']);
+      addStruct(1152, 286, 52, 114, '柱', 'pillar');
+      addVerticalCol(1152, 404, 52, 50, 4, ['A05', 'A06']);
+
+      // 右側門口（位於教師值班桌右側）
+      addStruct(1158, 636, 46, 86, '門\n口', 'door');
+
+      addVerticalCol(1152, 858, 52, 50, 4, ['B00', 'B01']);
+      addStruct(1152, 966, 52, 58, '柱', 'pillar');
+      addVerticalCol(1152, 1028, 52, 50, 4, ['B02', 'B03', 'B04', 'B05', 'B06', 'B07', 'B08']);
+      addStruct(1152, 1488, 52, 56, '柱', 'pillar');
+      addVerticalCol(1152, 1548, 52, 50, 4, ['B09', 'B10', 'B11']);
+
+      // ---------------- 2. 書庫與左側 C 區 (共 42 席) ----------------
+      addStruct(16, 16, 368, 594, '書\n庫', 'library');
+      addVerticalCol(388, 16, 54, 50, 4, ['C101', 'C102', 'C103', 'C104', 'C105']);
+      addStruct(388, 286, 54, 114, '柱', 'pillar');
+      addVerticalCol(388, 404, 54, 50, 4, ['C106', 'C107', 'C108', 'C109']);
+
+      // C501~C507、C401~C407、C301~C307、C201~C206、C110~C115
+      addVerticalCol(56, 626, 54, 54, 4, ['C501', 'C502', 'C503', 'C504', 'C505', 'C506', 'C507']);
+      addVerticalCol(164, 626, 54, 54, 4, ['C401', 'C402', 'C403', 'C404', 'C405', 'C406', 'C407']);
+      addVerticalCol(220, 626, 54, 54, 4, ['C301', 'C302', 'C303', 'C304', 'C305', 'C306', 'C307']);
+      addVerticalCol(332, 626, 54, 54, 4, ['C201', 'C202', 'C203', 'C204', 'C205', 'C206']);
+      addVerticalCol(388, 626, 54, 54, 4, ['C110', 'C111', 'C112', 'C113', 'C114', 'C115']);
+      // 位於 C206 與 C115 下方、橫跨兩欄的柱子
+      addStruct(332, 974, 110, 56, '柱', 'pillar');
+
+      // ---------------- 3. 中上 A 區雙排桌組 (共 89 席) ----------------
+      // A110~A101 / A210~A201 (10 x 2 = 20 席)
+      addHorizontalRow(496, 56, 54, 58, 0, ['A110', 'A109', 'A108', 'A107', 'A106', 'A105', 'A104', 'A103', 'A102', 'A101']);
+      addHorizontalRow(496, 114, 54, 58, 0, ['A210', 'A209', 'A208', 'A207', 'A206', 'A205', 'A204', 'A203', 'A202', 'A201']);
+
+      // A308~A305 / A408~A405 + 跨兩排柱 + A304~A301 / A404~A401 (8 x 2 = 16 席)
+      addHorizontalRow(496, 286, 54, 58, 0, ['A308', 'A307', 'A306', 'A305']);
+      addHorizontalRow(496, 344, 54, 58, 0, ['A408', 'A407', 'A406', 'A405']);
+      addStruct(712, 286, 54, 116, '柱', 'pillar');
+      addHorizontalRow(766, 286, 54, 58, 0, ['A304', 'A303', 'A302', 'A301']);
+      addHorizontalRow(766, 344, 54, 58, 0, ['A404', 'A403', 'A402', 'A401']);
+
+      // A509~A501 / A609~A601 (9 x 2 = 18 席)
+      addHorizontalRow(496, 566, 54, 58, 0, ['A509', 'A508', 'A507', 'A506', 'A505', 'A504', 'A503', 'A502', 'A501']);
+      addHorizontalRow(496, 624, 54, 58, 0, ['A609', 'A608', 'A607', 'A606', 'A605', 'A604', 'A603', 'A602', 'A601']);
+
+      // A709~A701 / A809~A801 (9 x 2 = 18 席)
+      addHorizontalRow(496, 742, 54, 58, 0, ['A709', 'A708', 'A707', 'A706', 'A705', 'A704', 'A703', 'A702', 'A701']);
+      addHorizontalRow(496, 800, 54, 58, 0, ['A809', 'A808', 'A807', 'A806', 'A805', 'A804', 'A803', 'A802', 'A801']);
+
+      // A909~A901 (9 席，連續無柱) / A1008~A1005 + 單排柱(A905下方) + A1004~A1001 (8 席) = 17 席
+      addHorizontalRow(496, 916, 54, 58, 0, ['A909', 'A908', 'A907', 'A906', 'A905', 'A904', 'A903', 'A902', 'A901']);
+      addHorizontalRow(496, 974, 54, 58, 0, ['A1008', 'A1007', 'A1006', 'A1005']);
+      addStruct(712, 974, 54, 58, '柱', 'pillar');
+      addHorizontalRow(766, 974, 54, 58, 0, ['A1004', 'A1003', 'A1002', 'A1001']);
+
+      // 教師值班桌
+      addStruct(1042, 626, 68, 174, '教\n師\n值\n班\n桌', 'desk');
+
+      // ---------------- 4. 中下段 B 區交錯桌組 (共 10 席) + 教師專用桌 ----------------
+      addHorizontalRow(164, 1086, 54, 56, 110, ['B112', 'B110', 'B108', 'B106', 'B104']);
+      addHorizontalRow(218, 1142, 54, 56, 110, ['B211', 'B209', 'B207', 'B205', 'B203']);
+      addStruct(996, 1086, 114, 112, '教師專用桌', 'desk');
+
+      // ---------------- 5. 下半部 B 區雙排桌組 (共 56 席) ----------------
+      // B311~B301 / B411~B401 (11 x 2 = 22 席)
+      addHorizontalRow(452, 1258, 54, 58, 0, ['B311', 'B310', 'B309', 'B308', 'B307', 'B306', 'B305', 'B304', 'B303', 'B302', 'B301']);
+      addHorizontalRow(452, 1316, 54, 58, 0, ['B411', 'B410', 'B409', 'B408', 'B407', 'B406', 'B405', 'B404', 'B403', 'B402', 'B401']);
+
+      // B510~B506 (留空) B505~B501 / B610~B606 + 單排柱 + B605~B601 (10 x 2 = 20 席)
+      addHorizontalRow(452, 1430, 54, 58, 0, ['B510', 'B509', 'B508', 'B507', 'B506']);
+      addHorizontalRow(776, 1430, 54, 58, 0, ['B505', 'B504', 'B503', 'B502', 'B501']);
+      addHorizontalRow(452, 1488, 54, 58, 0, ['B610', 'B609', 'B608', 'B607', 'B606']);
+      addStruct(722, 1488, 54, 58, '柱', 'pillar');
+      addHorizontalRow(776, 1488, 54, 58, 0, ['B605', 'B604', 'B603', 'B602', 'B601']);
+
+      // 最底部四組雙排桌組 (4 + 4 + 4 + 2 = 14 席)
+      addHorizontalRow(452, 1598, 54, 54, 0, ['B707', 'B706']);
+      addHorizontalRow(452, 1652, 54, 54, 0, ['B807', 'B806']);
+
+      addHorizontalRow(614, 1598, 54, 54, 0, ['B705', 'B704']);
+      addHorizontalRow(614, 1652, 54, 54, 0, ['B805', 'B804']);
+
+      addHorizontalRow(776, 1598, 54, 54, 0, ['B703', 'B702']);
+      addHorizontalRow(776, 1652, 54, 54, 0, ['B803', 'B802']);
+
+      addHorizontalRow(938, 1598, 54, 54, 0, ['B701']);
+      addHorizontalRow(938, 1652, 54, 54, 0, ['B801']);
+
+      // ---------------- 6. 左下角「牆」與 B901~B909 (共 9 席) ----------------
+      // L 型牆體（左側、下方包覆 B909~B907，並延伸向下至柱子與 B906）
+      addStruct(16, 1316, 40, 114, '', 'wall');
+      addStruct(16, 1372, 268, 58, '牆', 'wall');
+      addStruct(226, 1316, 58, 390, '', 'wall');
+
+      addHorizontalRow(56, 1316, 56, 54, 0, ['B909', 'B908', 'B907']);
+      addVerticalCol(286, 1316, 54, 54, 2, ['B901', 'B902', 'B903']);
+      addStruct(286, 1484, 54, 54, '柱', 'pillar');
+      addVerticalCol(286, 1540, 54, 54, 2, ['B904', 'B905', 'B906']);
+
+      return { seats, structures };
+    }
+
+    const FLOORPLAN_DATA = buildFloorplanLayout();
+    const TOTAL_SEATS = FLOORPLAN_DATA.seats.length; // 225 席
+
+    const appState = {
+      currentUser: null,
+      viewYear: 2026,
+      viewMonth: 12,
+      selectedDate: getTodayIsoDate(),
+      selectedSlot: '晚自習 17:30-21:00',
+      selectedSeatId: null,
+      pendingAdminSeatId: null,
+      isSubmitting: false,
+      zoomMode: 'fit', // 'fit' | 'custom'
+      customScale: 1
+    };
+
+    function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function formatDateTime(d) {
+      return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+    function formatDateSlash(isoDate) {
+      return normalizeDateKey(isoDate).replaceAll('-', '/');
+    }
+
+    function getTodayIsoDate() {
+      const now = new Date();
+      return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+    }
+
+    function isPastDate(isoDate) {
+      return normalizeDateKey(isoDate) < getTodayIsoDate();
+    }
+
+    function setCloudSyncing(isSyncing, text = 'GAS 雲端試算表已連線') {
+      const dot = document.getElementById('cloudDot');
+      const label = document.getElementById('cloudText');
+      if (isSyncing) {
+        dot.className = 'w-2 h-2 rounded-full bg-apple-blue animate-ping';
+        label.textContent = text;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-apple-green';
+        label.textContent = 'GAS 雲端試算表已連線';
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function showAlertModal(title, htmlBody, type = 'warning') {
+      const modal = document.getElementById('modalAlert');
+      const iconBox = document.getElementById('modalAlertIcon');
+      document.getElementById('modalAlertTitle').textContent = title;
+      document.getElementById('modalAlertBody').innerHTML = htmlBody;
+
+      if (type === 'success') {
+        iconBox.className = 'w-12 h-12 rounded-2xl bg-green-100 text-apple-green flex items-center justify-center mx-auto mb-4';
+        iconBox.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+      } else {
+        iconBox.className = 'w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4';
+        iconBox.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>`;
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    /**
+     * 顯示學生「當日已登記過座位」提示視窗，並確保不允許選取新座位或再次登記
+     */
+    function triggerStudentDailyLimitNotice(existingBooking) {
+      appState.selectedSeatId = null;
+      renderSeatMap();
+
+      const seatHint = existingBooking && existingBooking.seatId
+        ? `<p class="text-xs text-center text-apple-subtext mt-2">您於 ${formatDateSlash(existingBooking.date)} 已登記座位 <strong class="text-apple-text">${existingBooking.seatId}</strong>，無法更換座位或再次登記。</p>`
+        : '';
+
+      showAlertModal(
+        '登記限制提醒',
+        `<p class="text-center font-semibold text-apple-text">${DAILY_LIMIT_MESSAGE}</p>${seatHint}`,
+        'warning'
+      );
+    }
+
+    function syncSelectedSlotWithSchedules() {
+      const enabledSlots = GASCloudService.getEnabledSlotStrings();
+      if (enabledSlots.length === 0) {
+        appState.selectedSlot = '晚自習未開設';
+        return;
+      }
+      if (!enabledSlots.includes(normalizeSlotKey(appState.selectedSlot))) {
+        appState.selectedSlot = enabledSlots[0];
+      }
+    }
+
+    function updateLoginDashboard() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = formatDateTime(now);
+      document.getElementById('loginTotalSeats').textContent = TOTAL_SEATS;
+
+      const todayIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+      const activeSlot = GASCloudService.getEnabledSlotStrings()[0] || appState.selectedSlot;
+      const bookedToday = GASCloudService.getByDateAndSlot(todayIso, activeSlot).length;
+      document.getElementById('loginRemainingSeats').textContent = Math.max(0, TOTAL_SEATS - bookedToday);
+    }
+
+    async function handleLogin(attemptRole) {
+      if (appState.isSubmitting) return;
+      const className = document.getElementById('inputClass').value.trim().toUpperCase();
+      const studentId = document.getElementById('inputStudentId').value.trim().toUpperCase();
+      const name = document.getElementById('inputName').value.trim();
+
+      if (!className || !studentId || !name) {
+        showAlertModal('請完整填寫登入資料', '<p class="text-center">請輸入完整的「班級／管理代碼」、「學號／管理員編號」與「姓名」後再進行登入。</p>');
+        return;
+      }
+
+      appState.isSubmitting = true;
+      try {
+        const actionName = attemptRole === 'user' ? 'verifyStudentLogin' : 'verifyAdminLogin';
+        const res = await GASCloudService.callGAS(actionName, { className, studentId, name });
+        if (!res.ok) {
+          showAlertModal(attemptRole === 'user' ? '學生登入失敗' : '管理員登入失敗', `<p class="text-center">${res.message}</p>`);
+          return;
+        }
+        appState.currentUser = res.user;
+        await enterSeatMapView();
+        showToast(`已同步 GAS 資料庫，歡迎 ${res.user.name}`);
+      } finally {
+        appState.isSubmitting = false;
+      }
+    }
+
+    async function enterSeatMapView() {
+      await GASCloudService.refreshFromCloud();
+      syncSelectedSlotWithSchedules();
+
+      const now = new Date();
+      appState.viewYear = now.getFullYear();
+      appState.viewMonth = now.getMonth() + 1;
+      appState.selectedDate = getTodayIsoDate();
+
+      const user = appState.currentUser;
+      const isAdmin = user.role === 'admin';
+
+      document.getElementById('viewLogin').classList.add('hidden');
+      document.getElementById('viewSeatMap').classList.remove('hidden');
+
+      const badge = document.getElementById('headerRoleBadge');
+      badge.classList.remove('hidden');
+      if (isAdmin) {
+        badge.textContent = '後端管理模式';
+        badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-apple-text text-white';
+      } else {
+        badge.textContent = '學生借用模式';
+        badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-apple-blue/10 text-apple-blue';
+      }
+
+      document.getElementById('userAvatar').textContent = user.name.charAt(0);
+      document.getElementById('userAvatar').className = isAdmin
+        ? 'w-11 h-11 rounded-2xl bg-apple-text text-white font-bold flex items-center justify-center text-base'
+        : 'w-11 h-11 rounded-2xl bg-apple-blue/10 text-apple-blue font-bold flex items-center justify-center text-base';
+
+      document.getElementById('welcomeTitle').textContent = user.name;
+      document.getElementById('welcomeMeta').textContent = `${user.className} · ${user.studentId}`;
+      document.getElementById('modeDescription').textContent = isAdmin
+        ? '【後端管理權限】可設定晚自習開設與時間區間；點選空位可登記，點選已鎖定座位可取消借用。'
+        : '請選擇日期與晚自習時段，點選下方空座位後按下「確定登記」（每人每日僅能登記一次）。';
+
+      document.getElementById('adminSchedulePanel').classList.toggle('hidden', !isAdmin);
+      if (isAdmin) {
+        renderAdminScheduleConfig();
+      }
+
+      document.getElementById('userActionGroup').classList.toggle('hidden', isAdmin);
+      document.getElementById('adminActionGroup').classList.toggle('hidden', !isAdmin);
+      if (isAdmin) {
+        document.getElementById('adminActionGroup').classList.add('flex');
+      } else {
+        document.getElementById('adminActionGroup').classList.remove('flex');
+      }
+
+      appState.selectedSeatId = null;
+      renderSlotButtons();
+      renderCalendar();
+      renderSeatMap();
+    }
+
+    function renderAdminScheduleConfig() {
+      const container = document.getElementById('scheduleConfigList');
+      const eveningSch = GASCloudService.getSchedules()[0] || {
+        key: 'evening', label: '晚自習', startTime: '17:30', endTime: '21:00', enabled: true
+      };
+
+      container.innerHTML = `
+        <div class="p-4 rounded-2xl bg-white/85 border border-black/[0.08] space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                id="eveningEnabledCheckbox"
+                class="w-4 h-4 rounded accent-apple-blue cursor-pointer"
+                ${eveningSch.enabled ? 'checked' : ''}
+              />
+              <span class="text-sm font-bold text-apple-text">晚自習</span>
+            </label>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${eveningSch.enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}">
+              ${eveningSch.enabled ? '已開設' : '未開設'}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-apple-subtext mb-1">開始時間</label>
+              <input
+                type="time"
+                id="eveningStartTime"
+                value="${eveningSch.startTime}"
+                class="w-full px-3 py-2 rounded-xl border border-black/10 text-xs font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-apple-blue/20 focus:border-apple-blue"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] text-apple-subtext mb-1">結束時間</label>
+              <input
+                type="time"
+                id="eveningEndTime"
+                value="${eveningSch.endTime}"
+                class="w-full px-3 py-2 rounded-xl border border-black/10 text-xs font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-apple-blue/20 focus:border-apple-blue"
+              />
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function handleSaveScheduleConfig() {
+      if (appState.isSubmitting) return;
+      const enabled = Boolean(document.getElementById('eveningEnabledCheckbox')?.checked);
+      const startTime = document.getElementById('eveningStartTime')?.value || '17:30';
+      const endTime = document.getElementById('eveningEndTime')?.value || '21:00';
+
+      if (enabled && startTime >= endTime) {
+        showAlertModal('時間區間設定錯誤', '<p class="text-center">晚自習的開始時間必須早於結束時間。</p>');
+        return;
+      }
+
+      appState.isSubmitting = true;
+      try {
+        const updatedSchedules = [
+          { key: 'evening', label: '晚自習', startTime, endTime, enabled }
+        ];
+        const res = await GASCloudService.callGAS('updateSchedules', { schedules: updatedSchedules });
+        if (!res.ok) {
+          showAlertModal('儲存失敗', `<p class="text-center">${res.message}</p>`);
+          return;
+        }
+        await GASCloudService.refreshFromCloud();
+        syncSelectedSlotWithSchedules();
+        renderAdminScheduleConfig();
+        renderSlotButtons();
+        renderCalendar();
+        renderSeatMap();
+        showToast('已更新晚自習時段設定並同步至 GAS');
+      } finally {
+        appState.isSubmitting = false;
+      }
+    }
+
+    function renderSlotButtons() {
+      const container = document.getElementById('slotSegmentedControl');
+      const enabledSlots = GASCloudService.getEnabledSlotStrings();
+      container.innerHTML = '';
+
+      if (enabledSlots.length === 0) {
+        container.innerHTML = `<span class="px-3 py-1.5 text-xs font-medium text-apple-subtext">晚自習未開設</span>`;
+        document.getElementById('selectedSlotBadge').textContent = '晚自習未開設';
+        return;
+      }
+
+      enabledSlots.forEach(slotStr => {
+        const active = normalizeSlotKey(appState.selectedSlot) === slotStr;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-apple-text shadow-sm transition-all cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-medium text-apple-subtext hover:text-apple-text transition-all cursor-pointer';
+        btn.textContent = slotStr;
+
+        btn.addEventListener('click', () => {
+          appState.selectedSlot = slotStr;
+          appState.selectedSeatId = null;
+          renderSlotButtons();
+          renderCalendar();
+          renderSeatMap();
+        });
+
+        container.appendChild(btn);
+      });
+
+      document.getElementById('selectedSlotBadge').textContent = appState.selectedSlot;
+    }
+
+    function renderCalendar() {
+      const year = appState.viewYear;
+      const month = appState.viewMonth;
+      document.getElementById('calendarMonthLabel').textContent = `${year}年 ${month}月`;
+      document.getElementById('selectedDateBadge').textContent = formatDateSlash(appState.selectedDate);
+
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const allRecords = GASCloudService.getBookings();
+      const targetSlotKey = normalizeSlotKey(appState.selectedSlot);
+
+      for (let i = 0; i < firstDayOfWeek; i++) {
+        grid.appendChild(document.createElement('div'));
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${year}-${pad2(month)}-${pad2(day)}`;
+        const isSelected = normalizeDateKey(appState.selectedDate) === iso;
+        const hasBooking = allRecords.some(r =>
+          normalizeDateKey(r.date) === iso && normalizeSlotKey(r.slot) === targetSlotKey
+        );
+        const isStudentPastLocked = Boolean(
+          appState.currentUser &&
+          appState.currentUser.role === 'user' &&
+          isPastDate(iso)
+        );
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isStudentPastLocked;
+
+        if (isStudentPastLocked) {
+          btn.className = 'relative h-9 sm:h-10 rounded-xl bg-black/[0.03] text-gray-300 font-normal text-xs sm:text-sm cursor-not-allowed flex flex-col items-center justify-center select-none';
+          btn.title = '過去日期已鎖定，無法點選';
+        } else if (isSelected) {
+          btn.className = 'relative h-9 sm:h-10 rounded-xl bg-apple-blue text-white font-semibold text-xs sm:text-sm shadow-sm shadow-apple-blue/30 transition-all cursor-pointer flex flex-col items-center justify-center';
+        } else {
+          btn.className = 'relative h-9 sm:h-10 rounded-xl hover:bg-black/[0.05] text-apple-text font-medium text-xs sm:text-sm transition-all cursor-pointer flex flex-col items-center justify-center';
+        }
+
+        btn.innerHTML = `
+          <span class="${isStudentPastLocked ? 'line-through decoration-gray-300' : ''}">${day}</span>
+          ${hasBooking && !isStudentPastLocked ? `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-white' : 'bg-apple-blue'} mt-0.5"></span>` : ''}
+        `;
+
+        if (!isStudentPastLocked) {
+          btn.addEventListener('click', () => {
+            appState.selectedDate = iso;
+            appState.selectedSeatId = null;
+            renderCalendar();
+            renderSeatMap();
+          });
+        }
+
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderSeatMap() {
+      const stage = document.getElementById('floorplanStage');
+      stage.innerHTML = '';
+
+      const bookings = GASCloudService.getByDateAndSlot(appState.selectedDate, appState.selectedSlot);
+      const bookingMap = {};
+      bookings.forEach(b => { bookingMap[String(b.seatId).trim().toUpperCase()] = b; });
+
+      const remaining = Math.max(0, TOTAL_SEATS - bookings.length);
+      document.getElementById('mapTotalCount').textContent = TOTAL_SEATS;
+      document.getElementById('mapRemainingCount').textContent = remaining;
+
+      const isAdmin = appState.currentUser && appState.currentUser.role === 'admin';
+      const hasOpenSlot = GASCloudService.getEnabledSlotStrings().length > 0;
+
+      // 檢查該學生在「目前所選日期」是否已有登記紀錄
+      const studentDateBookings = (!isAdmin && appState.currentUser)
+        ? GASCloudService.getStudentBookingsOnDate(appState.currentUser, appState.selectedDate)
+        : [];
+      const studentAlreadyBookedOnDate = studentDateBookings.length > 0;
+
+      // 若學生該日已登記，清除任何殘留的暫存選取座位
+      if (studentAlreadyBookedOnDate && appState.selectedSeatId) {
+        appState.selectedSeatId = null;
+      }
+
+      // 更新上方即時已選取座位標籤
+      const inlineBadge = document.getElementById('selectedSeatInlineBadge');
+      if (appState.selectedSeatId) {
+        inlineBadge.textContent = `已選取：${appState.selectedSeatId}`;
+        inlineBadge.classList.remove('hidden');
+      } else {
+        inlineBadge.classList.add('hidden');
+      }
+
+      // 1. 繪製建築結構（柱、牆、書庫、教師桌、門口）
+      FLOORPLAN_DATA.structures.forEach(st => {
+        const el = document.createElement('div');
+        el.style.position = 'absolute';
+        el.style.left = `${st.x}px`;
+        el.style.top = `${st.y}px`;
+        el.style.width = `${st.w}px`;
+        el.style.height = `${st.h}px`;
+
+        if (st.kind === 'pillar' || st.kind === 'wall') {
+          el.className = 'bg-[#1F242D] text-white font-bold text-sm flex items-center justify-center rounded-[4px] whitespace-pre-line leading-tight';
+        } else if (st.kind === 'library') {
+          el.className = 'bg-[#D6D9DF] border border-slate-300 text-white font-bold text-6xl flex items-center justify-center rounded-xl whitespace-pre-line leading-[1.4] tracking-widest';
+        } else if (st.kind === 'desk') {
+          el.className = 'bg-amber-50/90 border border-amber-300 text-amber-900 font-semibold text-sm flex items-center justify-center rounded-lg whitespace-pre-line leading-snug text-center p-1';
+        } else if (st.kind === 'door') {
+          el.className = 'bg-emerald-50 border border-dashed border-emerald-500 text-emerald-700 font-bold text-xs flex items-center justify-center rounded-lg whitespace-pre-line leading-tight';
+        }
+
+        el.textContent = st.text;
+        stage.appendChild(el);
+      });
+
+      // 2. 繪製全部 225 個座位
+      FLOORPLAN_DATA.seats.forEach(seat => {
+        const booking = bookingMap[seat.id];
+        const isLocked = Boolean(booking);
+        const isSelected = !studentAlreadyBookedOnDate && appState.selectedSeatId === seat.id;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.position = 'absolute';
+        btn.style.left = `${seat.x}px`;
+        btn.style.top = `${seat.y}px`;
+        btn.style.width = `${seat.w}px`;
+        btn.style.height = `${seat.h}px`;
+
+        // 畫面顯示專用：班級與第二個字遮蔽為大寫 O 的姓名（不修改原始資料）
+        const displayClass = booking ? formatSeatDisplayClass(booking.className) : '';
+        const displayMaskedName = booking ? maskSeatDisplayName(booking.name) : '';
+
+        if (isLocked) {
+          btn.className = isAdmin
+            ? 'group rounded-[5px] border border-gray-300 bg-gray-100 hover:bg-red-50 hover:border-red-300 px-0.5 py-0.5 text-center transition-all cursor-pointer flex flex-col items-center justify-center leading-tight overflow-hidden'
+            : 'rounded-[5px] border border-gray-300 bg-gray-200/90 px-0.5 py-0.5 text-center flex flex-col items-center justify-center leading-tight overflow-hidden cursor-not-allowed';
+          btn.title = `${seat.id} 已鎖定：${displayClass} ${displayMaskedName}${isAdmin ? '（點擊取消借用）' : ''}`;
+        } else if (studentAlreadyBookedOnDate) {
+          btn.className = 'rounded-[5px] border border-slate-200 bg-white/60 hover:border-amber-300 px-0.5 py-0.5 text-center transition-all cursor-pointer flex flex-col items-center justify-center leading-tight overflow-hidden opacity-75';
+          btn.title = `${seat.id}（您當日已登記過座位）`;
+        } else if (isSelected) {
+          btn.className = 'rounded-[5px] border-2 border-apple-blue bg-apple-blue text-white px-0.5 py-0.5 text-center shadow-md shadow-apple-blue/30 transition-all cursor-pointer flex flex-col items-center justify-center leading-tight overflow-hidden z-10';
+          btn.title = `${seat.id} 已選取`;
+        } else {
+          btn.className = hasOpenSlot
+            ? 'rounded-[5px] border border-slate-300 bg-white hover:border-apple-blue hover:bg-blue-50/70 px-0.5 py-0.5 text-center transition-all cursor-pointer flex flex-col items-center justify-center leading-tight overflow-hidden'
+            : 'rounded-[5px] border border-slate-200 bg-white/60 px-0.5 py-0.5 text-center flex flex-col items-center justify-center leading-tight overflow-hidden cursor-not-allowed opacity-70';
+          btn.title = `${seat.id} ${hasOpenSlot ? '可借用' : '未開放'}`;
+        }
+
+        if (isLocked) {
+          btn.innerHTML = `
+            <span class="text-[10px] font-bold tracking-tight ${isAdmin ? 'text-gray-700 group-hover:text-apple-red' : 'text-gray-700'}">${seat.id}</span>
+            <span class="text-[8.5px] font-semibold text-gray-600 truncate max-w-full">${displayClass}</span>
+            <span class="text-[9px] font-bold text-apple-text truncate max-w-full">${displayMaskedName}</span>
+          `;
+        } else if (isSelected) {
+          btn.innerHTML = `
+            <span class="text-[10.5px] font-bold tracking-tight text-white">${seat.id}</span>
+            <span class="text-[9px] font-medium text-white/95 mt-0.5">已選取</span>
+          `;
+        } else {
+          btn.innerHTML = `
+            <span class="text-[10.5px] font-semibold tracking-tight text-apple-text">${seat.id}</span>
+            <span class="text-[8.5px] text-apple-subtext mt-0.5">${hasOpenSlot ? '空位' : '未開放'}</span>
+          `;
+        }
+
+        btn.addEventListener('click', () => {
+          if (!hasOpenSlot) return;
+          if (isAdmin) {
+            if (isLocked) {
+              openAdminCancelModal(booking);
+            } else {
+              openAdminBookModal(seat.id);
+            }
+          } else {
+            if (isLocked) return;
+
+            // 學生點選其他座位時，立即檢查該學生於「所選日期」是否已有登記紀錄
+            const currentDateRecords = GASCloudService.getStudentBookingsOnDate(appState.currentUser, appState.selectedDate);
+            if (currentDateRecords.length > 0) {
+              triggerStudentDailyLimitNotice(currentDateRecords[0]);
+              return;
+            }
+
+            appState.selectedSeatId = (appState.selectedSeatId === seat.id) ? null : seat.id;
+            renderSeatMap();
+          }
+        });
+
+        stage.appendChild(btn);
+      });
+
+      applyFloorplanScale();
+    }
+
+    function applyFloorplanScale() {
+      const viewport = document.getElementById('floorplanViewport');
+      const stage = document.getElementById('floorplanStage');
+      if (!viewport || !stage) return;
+
+      const baseWidth = 1220;
+      const baseHeight = 1720;
+      const availableWidth = Math.max(320, viewport.clientWidth - 28);
+
+      let scale = 1;
+      if (appState.zoomMode === 'fit') {
+        scale = Math.min(1, Math.max(0.35, availableWidth / baseWidth));
+        appState.customScale = scale;
+      } else {
+        scale = appState.customScale;
+      }
+
+      stage.style.transform = `scale(${scale})`;
+      stage.style.transformOrigin = 'top left';
+      stage.style.marginLeft = (baseWidth * scale < availableWidth) ? `${Math.floor((availableWidth - baseWidth * scale) / 2)}px` : '0px';
+      stage.style.marginRight = '0px';
+      stage.style.marginBottom = `-${Math.round(baseHeight * (1 - scale))}px`;
+    }
+
+    async function handleUserConfirmBook() {
+      if (appState.isSubmitting) return;
+      if (GASCloudService.getEnabledSlotStrings().length === 0) {
+        showAlertModal('目前無開放時段', '<p class="text-center">管理員尚未開設任何借用時段，請稍後再試。</p>');
+        return;
+      }
+
+      // 再次檢查該學生在「目前所選日期」是否已有登記紀錄（同一天只能登記一次）
+      const existingOnDate = GASCloudService.getStudentBookingsOnDate(appState.currentUser, appState.selectedDate);
+      if (existingOnDate.length > 0) {
+        triggerStudentDailyLimitNotice(existingOnDate[0]);
+        return;
+      }
+
+      if (!appState.selectedSeatId) {
+        showAlertModal('請先選擇座位', '<p class="text-center">請先在座位借用圖中點選一個空座位，再按下「確定登記」。</p>');
+        return;
+      }
+
+      appState.isSubmitting = true;
+      try {
+        const user = appState.currentUser;
+        const bookedSeat = appState.selectedSeatId;
+
+        const result = await GASCloudService.callGAS('addBooking', {
+          date: normalizeDateKey(appState.selectedDate),
+          slot: normalizeSlotKey(appState.selectedSlot),
+          seatId: bookedSeat,
+          className: user.className,
+          studentId: user.studentId,
+          name: user.name,
+          enforceDailyLimit: true,
+          studentUser: {
+            className: user.className,
+            studentId: user.studentId,
+            name: user.name
+          }
+        });
+
+        if (!result.ok) {
+          await GASCloudService.refreshFromCloud();
+          renderCalendar();
+          renderSeatMap();
+
+          const afterRefreshRecords = GASCloudService.getStudentBookingsOnDate(appState.currentUser, appState.selectedDate);
+          if (result.code === 'DAILY_LIMIT_REACHED' || afterRefreshRecords.length > 0) {
+            triggerStudentDailyLimitNotice(afterRefreshRecords[0]);
+          } else {
+            showAlertModal('登記失敗', `<p class="text-center">${result.message}</p>`);
+          }
+          return;
+        }
+
+        if (!Array.isArray(result.bookings)) {
+          await GASCloudService.refreshFromCloud();
+        }
+
+        appState.selectedSeatId = null;
+        renderCalendar();
+        renderSeatMap();
+        showToast(`已成功登記 ${formatDateSlash(appState.selectedDate)} 座位 ${bookedSeat}`);
+      } finally {
+        appState.isSubmitting = false;
+      }
+    }
+
+    let latestQueryRecordsForExport = [];
+
+    function escapeCsvCell(val) {
+      const str = String(val ?? '');
+      const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+      return `"${safe.replaceAll('"', '""')}"`;
+    }
+
+    function handleDownloadQueryCSV() {
+      if (!appState.currentUser || appState.currentUser.role !== 'admin') return;
+      const records = latestQueryRecordsForExport;
+      if (!records || records.length === 0) {
+        showAlertModal('無可下載資料', '<p class="text-center">目前雲端資料庫總表中沒有借用紀錄可匯出。</p>');
+        return;
+      }
+
+      const headers = ['紀錄編號', '日期', '時段', '座位編號', '班級', '學號', '姓名', '建立時間'];
+      const lines = [
+        headers.map(escapeCsvCell).join(','),
+        ...records.map(r => [
+          r.id || '',
+          normalizeDateKey(r.date),
+          r.slot || '',
+          r.seatId || '',
+          r.className || '',
+          r.studentId || '',
+          r.name || '',
+          r.createdAt || ''
+        ].map(escapeCsvCell).join(','))
+      ];
+
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `南高書院座位借用資料庫_${getTodayIsoDate()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已下載 ${records.length} 筆資料庫紀錄（CSV）`);
+    }
+
+    async function openQueryModal(mode = 'user') {
+      await GASCloudService.refreshFromCloud();
+      const container = document.getElementById('queryListContainer');
+      const titleEl = document.getElementById('modalQueryTitle');
+      const subEl = document.getElementById('modalQuerySub');
+      const countEl = document.getElementById('modalQueryCount');
+      const downloadBtn = document.getElementById('btnDownloadQueryCSV');
+
+      let records = [];
+      if (mode === 'admin') {
+        titleEl.textContent = 'GAS 雲端資料庫總表';
+        subEl.textContent = '顯示所有日期與晚自習借用紀錄';
+        records = GASCloudService.getBookings().sort((a, b) => normalizeDateKey(a.date).localeCompare(normalizeDateKey(b.date)));
+        latestQueryRecordsForExport = records;
+        downloadBtn.classList.remove('hidden');
+      } else {
+        const u = appState.currentUser;
+        titleEl.textContent = '我的借用時段查詢';
+        subEl.textContent = `${u.className} ${u.name}（${u.studentId}）的雲端借用紀錄`;
+        records = GASCloudService.getByUser(u.className, u.studentId, u.name);
+        latestQueryRecordsForExport = [];
+        downloadBtn.classList.add('hidden');
+      }
+
+      countEl.textContent = `${records.length} 筆`;
+      container.innerHTML = '';
+
+      if (records.length === 0) {
+        container.innerHTML = `<div class="py-12 text-center text-sm text-apple-subtext">目前尚無任何座位借用紀錄。</div>`;
+      } else {
+        records.forEach((rec, index) => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-black/[0.025] border border-black/[0.04] hover:bg-black/[0.04] transition-colors';
+          item.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-white shadow-apple-sm border border-black/[0.05] flex flex-col items-center justify-center shrink-0">
+                <span class="text-[10px] text-apple-subtext leading-none">座位</span>
+                <span class="text-xs font-bold text-apple-blue mt-0.5">${rec.seatId}</span>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-apple-text tabular-nums">${formatDateSlash(rec.date)}</div>
+                <div class="text-xs text-apple-subtext truncate">${rec.slot}</div>
+                ${mode === 'admin' ? `<div class="text-[11px] font-medium text-apple-text mt-0.5">${rec.className} · ${rec.name}</div>` : ''}
+              </div>
+            </div>
+            <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-green-100/80 text-green-700 shrink-0">#${index + 1} 已鎖定</span>
+          `;
+          container.appendChild(item);
+        });
+      }
+
+      document.getElementById('modalQuery').classList.remove('hidden');
+    }
+
+    function openAdminBookModal(seatId) {
+      appState.pendingAdminSeatId = seatId;
+      document.getElementById('adminBookSeatLabel').textContent = seatId;
+      document.getElementById('adminBookMeta').textContent = `${formatDateSlash(appState.selectedDate)} · ${appState.selectedSlot}`;
+      document.getElementById('adminInputClass').value = '';
+      document.getElementById('adminInputName').value = '';
+      document.getElementById('adminBookError').classList.add('hidden');
+      document.getElementById('modalAdminBook').classList.remove('hidden');
+      setTimeout(() => document.getElementById('adminInputClass').focus(), 80);
+    }
+
+    async function handleAdminBookConfirm() {
+      if (appState.isSubmitting) return;
+      const className = document.getElementById('adminInputClass').value.trim();
+      const name = document.getElementById('adminInputName').value.trim();
+      const errEl = document.getElementById('adminBookError');
+
+      if (!className || !name) {
+        errEl.textContent = '請完整輸入班級與姓名。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      appState.isSubmitting = true;
+      try {
+        const seatId = appState.pendingAdminSeatId;
+        document.getElementById('modalAdminBook').classList.add('hidden');
+
+        const res = await GASCloudService.callGAS('addBooking', {
+          date: normalizeDateKey(appState.selectedDate),
+          slot: normalizeSlotKey(appState.selectedSlot),
+          seatId,
+          className,
+          studentId: 'ADMIN-ADD',
+          name
+        });
+
+        if (!res.ok) {
+          await GASCloudService.refreshFromCloud();
+          renderCalendar();
+          renderSeatMap();
+          showAlertModal('登記失敗', `<p class="text-center">${res.message}</p>`);
+          return;
+        }
+
+        if (!Array.isArray(res.bookings)) {
+          await GASCloudService.refreshFromCloud();
+        }
+
+        renderCalendar();
+        renderSeatMap();
+        showToast(`已登記並鎖定座位 ${seatId}（${className} ${name}）`);
+      } finally {
+        appState.isSubmitting = false;
+      }
+    }
+
+    let pendingCancelRecord = null;
+    function openAdminCancelModal(booking) {
+      pendingCancelRecord = booking;
+      document.getElementById('adminCancelInfo').innerHTML = `
+        座位：<strong class="text-apple-text">${booking.seatId}</strong><br/>
+        日期時段：${formatDateSlash(booking.date)}（${booking.slot}）<br/>
+        借用人：<strong class="text-apple-text">${booking.className} ${booking.name}</strong>
+      `;
+      document.getElementById('modalAdminCancel').classList.remove('hidden');
+    }
+
+    async function handleAdminCancelConfirm() {
+      if (!pendingCancelRecord || appState.isSubmitting) return;
+      appState.isSubmitting = true;
+      try {
+        const rec = pendingCancelRecord;
+        pendingCancelRecord = null;
+        document.getElementById('modalAdminCancel').classList.add('hidden');
+
+        const res = await GASCloudService.callGAS('removeBooking', {
+          date: normalizeDateKey(rec.date),
+          slot: normalizeSlotKey(rec.slot),
+          seatId: String(rec.seatId || '').trim().toUpperCase()
+        });
+
+        if (!res.ok) {
+          showAlertModal('取消失敗', `<p class="text-center">${res.message}</p>`);
+          return;
+        }
+
+        if (!Array.isArray(res.bookings)) {
+          await GASCloudService.refreshFromCloud();
+        }
+
+        renderCalendar();
+        renderSeatMap();
+        showToast(`已取消座位 ${rec.seatId} 的借用並同步雲端`);
+      } finally {
+        appState.isSubmitting = false;
+      }
+    }
+
+    function openSheetPreviewModal() {
+      const admins = GASCloudService.getAdmins();
+      const schedules = GASCloudService.getSchedules();
+      const linkEl = document.getElementById('sheetLinkDisplay');
+      if (linkEl && GAS_CONFIG.TARGET_SPREADSHEET_URL) {
+        linkEl.href = GAS_CONFIG.TARGET_SPREADSHEET_URL;
+        linkEl.textContent = GAS_CONFIG.TARGET_SPREADSHEET_URL;
+      }
+
+      document.getElementById('previewAdminTable').innerHTML = admins.map(a => `
+        <tr>
+          <td class="py-2 px-3 font-mono font-medium">${a.code}</td>
+          <td class="py-2 px-3 font-mono">${a.adminId}</td>
+          <td class="py-2 px-3">${a.name}</td>
+          <td class="py-2 px-3 text-apple-subtext">${a.roleTitle}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('previewScheduleTable').innerHTML = schedules.map(sch => `
+        <tr>
+          <td class="py-2 px-3 font-medium">${sch.label}</td>
+          <td class="py-2 px-3 tabular-nums">${sch.startTime}</td>
+          <td class="py-2 px-3 tabular-nums">${sch.endTime}</td>
+          <td class="py-2 px-3">
+            <span class="px-2 py-0.5 rounded-full text-[11px] ${sch.enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}">
+              ${sch.enabled ? '已開設' : '未開設'}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('modalSheetPreview').classList.remove('hidden');
+    }
+
+    function handleLogout() {
+      appState.currentUser = null;
+      appState.selectedSeatId = null;
+      document.getElementById('viewSeatMap').classList.add('hidden');
+      document.getElementById('viewLogin').classList.remove('hidden');
+      document.getElementById('headerRoleBadge').classList.add('hidden');
+      updateLoginDashboard();
+      showToast('已安全登出系統');
+    }
+
+    function bindEvents() {
+      document.getElementById('btnUserLogin').addEventListener('click', () => handleLogin('user'));
+      document.getElementById('btnAdminLogin').addEventListener('click', () => handleLogin('admin'));
+
+      ['inputClass', 'inputStudentId', 'inputName'].forEach(id => {
+        document.getElementById(id).addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') handleLogin('user');
+        });
+      });
+
+      document.getElementById('btnCloseSheetPreview').addEventListener('click', () => {
+        document.getElementById('modalSheetPreview').classList.add('hidden');
+      });
+      document.getElementById('btnCloseSheetPreviewTop').addEventListener('click', () => {
+        document.getElementById('modalSheetPreview').classList.add('hidden');
+      });
+
+      document.getElementById('btnSaveScheduleConfig').addEventListener('click', handleSaveScheduleConfig);
+
+      document.getElementById('btnPrevMonth').addEventListener('click', () => {
+        appState.viewMonth--;
+        if (appState.viewMonth < 1) {
+          appState.viewMonth = 12;
+          appState.viewYear--;
+        }
+        renderCalendar();
+      });
+
+      document.getElementById('btnNextMonth').addEventListener('click', () => {
+        appState.viewMonth++;
+        if (appState.viewMonth > 12) {
+          appState.viewMonth = 1;
+          appState.viewYear++;
+        }
+        renderCalendar();
+      });
+
+      // 平面圖縮放控制
+      document.getElementById('btnZoomFit').addEventListener('click', () => {
+        appState.zoomMode = 'fit';
+        applyFloorplanScale();
+      });
+      document.getElementById('btnZoom100').addEventListener('click', () => {
+        appState.zoomMode = 'custom';
+        appState.customScale = 1;
+        applyFloorplanScale();
+      });
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        appState.zoomMode = 'custom';
+        appState.customScale = Math.min(1.4, Number((appState.customScale + 0.12).toFixed(2)));
+        applyFloorplanScale();
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        appState.zoomMode = 'custom';
+        appState.customScale = Math.max(0.4, Number((appState.customScale - 0.12).toFixed(2)));
+        applyFloorplanScale();
+      });
+
+      document.getElementById('btnConfirmBook').addEventListener('click', handleUserConfirmBook);
+      document.getElementById('btnQueryRecords').addEventListener('click', () => openQueryModal('user'));
+      document.getElementById('btnAdminViewDB').addEventListener('click', () => openQueryModal('admin'));
+      document.getElementById('btnDownloadQueryCSV').addEventListener('click', handleDownloadQueryCSV);
+      document.getElementById('btnLogout').addEventListener('click', handleLogout);
+
+      document.getElementById('btnModalAlertOk').addEventListener('click', () => {
+        document.getElementById('modalAlert').classList.add('hidden');
+      });
+      document.getElementById('btnModalQueryOk').addEventListener('click', () => {
+        document.getElementById('modalQuery').classList.add('hidden');
+      });
+      document.getElementById('btnAdminBookCancel').addEventListener('click', () => {
+        document.getElementById('modalAdminBook').classList.add('hidden');
+      });
+      document.getElementById('btnAdminBookConfirm').addEventListener('click', handleAdminBookConfirm);
+      document.getElementById('btnAdminCancelNo').addEventListener('click', () => {
+        document.getElementById('modalAdminCancel').classList.add('hidden');
+      });
+      document.getElementById('btnAdminCancelYes').addEventListener('click', handleAdminCancelConfirm);
+
+      window.addEventListener('resize', applyFloorplanScale);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      GASCloudService.init();
+      syncSelectedSlotWithSchedules();
+      bindEvents();
+      updateLoginDashboard();
+      setInterval(updateLoginDashboard, 1000 * 30);
+    });
+  </script>
+</body>
+</html>
