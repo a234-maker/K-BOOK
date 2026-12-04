@@ -176,12 +176,12 @@
         <!-- 登入表單 -->
         <form id="loginForm" class="space-y-4" onsubmit="return false;">
           <div>
-            <label for="inputClass" class="block text-xs font-medium text-apple-subtext mb-1.5 ml-1">班級（管理員請輸入 ADMIN）</label>
+            <label for="inputClass" class="block text-xs font-medium text-apple-subtext mb-1.5 ml-1">班級／管理代碼</label>
             <input
               id="inputClass"
               type="text"
               autocomplete="off"
-              placeholder="請輸入班級或管理代碼（例如：301）"
+              placeholder="請輸入班級或管理代碼(例如：301)"
               class="w-full px-4 py-3 rounded-xl bg-white/90 border border-black/10 text-sm text-apple-text placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-apple-blue/15 focus:border-apple-blue transition-all"
             />
           </div>
@@ -192,7 +192,7 @@
               id="inputStudentId"
               type="text"
               autocomplete="off"
-              placeholder="請輸入學號或管理員編號（例如：S11311301）"
+              placeholder="請輸入學號或管理員編號(例如：S11311301)"
               class="w-full px-4 py-3 rounded-xl bg-white/90 border border-black/10 text-sm text-apple-text placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-apple-blue/15 focus:border-apple-blue transition-all"
             />
           </div>
@@ -203,7 +203,7 @@
               id="inputName"
               type="text"
               autocomplete="off"
-              placeholder="請輸入姓名（例如：王小明）"
+              placeholder="請輸入姓名(例如：王小明)"
               class="w-full px-4 py-3 rounded-xl bg-white/90 border border-black/10 text-sm text-apple-text placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-apple-blue/15 focus:border-apple-blue transition-all"
             />
           </div>
@@ -503,7 +503,7 @@
     </div>
   </div>
 
-  <!-- 5. 雲端試算表帳密管理與更換說明視窗（完整保留） -->
+  <!-- 5. 雲端試算表帳密管理與更換說明視窗（保留功能結構，已隱藏試算表網址） -->
   <div id="modalSheetPreview" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm">
     <div class="bg-white rounded-3xl shadow-apple-lg max-w-2xl w-full p-6 animate-modal border border-black/5 flex flex-col max-h-[84vh]">
       <div class="flex items-center justify-between mb-3">
@@ -522,17 +522,15 @@
         <div class="p-3.5 rounded-2xl bg-blue-50/70 border border-apple-blue/15 space-y-1.5">
           <div class="font-bold text-apple-text">目前綁定的 Google 雲端試算表</div>
           <p class="text-apple-subtext break-all">
-            <a id="sheetLinkDisplay" href="https://docs.google.com/spreadsheets/d/1d0fZz2SHvEfU0lRUeTIM3LNUvOZEvaGLvy35KAydPCQ/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer" class="text-apple-blue underline font-medium">
-              https://docs.google.com/spreadsheets/d/1d0fZz2SHvEfU0lRUeTIM3LNUvOZEvaGLvy35KAydPCQ/edit?gid=0#gid=0
-            </a>
+            <span id="sheetLinkDisplay" class="font-medium text-apple-text">已於 GAS 後端安全綁定（公開版前端不暴露試算表連結）</span>
           </p>
           <p class="text-apple-subtext leading-relaxed">
-            【後續更換雲端試算表提示位置】請在 GAS 程式最上方修改 <code class="font-mono text-apple-blue">CLOUD_SHEET_CONFIG.GOOGLE_SHEET_URL</code>，並在前端程式修改 <code class="font-mono text-apple-blue">GAS_CONFIG.TARGET_SPREADSHEET_URL</code> 與 <code class="font-mono text-apple-blue">GAS_CONFIG.GAS_WEB_APP_URL</code>。
+            【後續更換雲端試算表提示位置】請在 GAS 程式最上方修改 <code class="font-mono text-apple-blue">CLOUD_SHEET_CONFIG.GOOGLE_SHEET_URL</code>，並在前端程式更新 <code class="font-mono text-apple-blue">GAS_CONFIG.GAS_WEB_APP_URL</code>。
           </p>
         </div>
 
         <div>
-          <div class="font-bold text-apple-text mb-1.5">1. 工作表「管理員帳密表」（已先建立管理員，可在試算表自行新增、建立、修改）</div>
+          <div class="font-bold text-apple-text mb-1.5">1. 工作表「管理員帳密表」（由 GAS 雲端試算表驗證）</div>
           <div class="overflow-x-auto rounded-xl border border-black/10">
             <table class="w-full text-left border-collapse">
               <thead class="bg-black/[0.04] text-apple-subtext">
@@ -592,16 +590,16 @@
   <script>
     /**
      * ============================================================================
-     * 【雲端試算表與 GAS 網址設定區 · 後續更換雲端試算表請改這裡】
-     * 1. TARGET_SPREADSHEET_URL：目前綁定的 Google 雲端試算表連結（更換試算表時請同步更新）
-     * 2. GAS_WEB_APP_URL：部署 GAS 後取得的 /exec 網址
+     * 【GAS 網址設定區 · GitHub Pages 公開上傳安全版】
+     * 1. GAS_WEB_APP_URL：部署 GAS 後取得的 /exec 網址（若 GAS 重新部署新網址請更新此處）
+     * 2. TARGET_SPREADSHEET_URL：留空以保護隱私，試算表網址統一由 GAS 後端管理
      * 3. USE_MOCK_GAS：false 代表正式連線 GAS 雲端試算表；true 代表單機離線測試
      * ============================================================================
      */
     const GAS_CONFIG = {
       USE_MOCK_GAS: false,
-      TARGET_SPREADSHEET_URL: 'https://docs.google.com/spreadsheets/d/1d0fZz2SHvEfU0lRUeTIM3LNUvOZEvaGLvy35KAydPCQ/edit?gid=0#gid=0',
-      GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbwrMDChcZNF6yigpukKRxOCAcFNAwbxeE6MRhPwr4A0W7f90yweCGvODrk6_ti89ox_XA/exec'
+      TARGET_SPREADSHEET_URL: '',
+      GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbzLBbI3i09qZ6QzuZ1xu0_S3QsrsBeuTT41s40uoFToTIkYySJHL-_LUaNLt868vZsdTQ/exec'
     };
 
     const STORAGE_KEYS = {
@@ -687,11 +685,9 @@
             localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify([]));
           }
 
+          // 公開安全版：前端不預埋預設管理員帳密，所有驗證皆由 GAS 雲端試算表執行
           if (!localStorage.getItem(STORAGE_KEYS.ADMINS)) {
-            localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify([
-              { code: 'ADMIN', adminId: 'ADMIN001', name: '書院管理員', roleTitle: '總務/書院管理員' },
-              { code: 'ADMIN', adminId: 'ADMIN002', name: '圖書組長', roleTitle: '閱覽室管理員' }
-            ]));
+            localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify([]));
           }
 
           if (!localStorage.getItem(STORAGE_KEYS.SCHEDULES)) {
@@ -767,6 +763,7 @@
 
       async refreshFromCloud() {
         if (!GAS_CONFIG.USE_MOCK_GAS && GAS_CONFIG.GAS_WEB_APP_URL) {
+          setCloudSyncing(true, '正在同步最新座位狀態...');
           try {
             const sep = GAS_CONFIG.GAS_WEB_APP_URL.includes('?') ? '&' : '?';
             const res = await fetch(`${GAS_CONFIG.GAS_WEB_APP_URL}${sep}action=getInitialState&_t=${Date.now()}`, {
@@ -782,6 +779,8 @@
             }
           } catch (e) {
             console.warn('GET 同步失敗，改走 POST：', e);
+          } finally {
+            setCloudSyncing(false);
           }
           return await this.callGAS('getInitialState', {});
         }
@@ -1889,19 +1888,20 @@
       const admins = GASCloudService.getAdmins();
       const schedules = GASCloudService.getSchedules();
       const linkEl = document.getElementById('sheetLinkDisplay');
-      if (linkEl && GAS_CONFIG.TARGET_SPREADSHEET_URL) {
-        linkEl.href = GAS_CONFIG.TARGET_SPREADSHEET_URL;
-        linkEl.textContent = GAS_CONFIG.TARGET_SPREADSHEET_URL;
+      if (linkEl) {
+        linkEl.textContent = GAS_CONFIG.TARGET_SPREADSHEET_URL || '已於 GAS 後端安全綁定（公開版前端不暴露試算表連結）';
       }
 
-      document.getElementById('previewAdminTable').innerHTML = admins.map(a => `
-        <tr>
-          <td class="py-2 px-3 font-mono font-medium">${a.code}</td>
-          <td class="py-2 px-3 font-mono">${a.adminId}</td>
-          <td class="py-2 px-3">${a.name}</td>
-          <td class="py-2 px-3 text-apple-subtext">${a.roleTitle}</td>
-        </tr>
-      `).join('');
+      document.getElementById('previewAdminTable').innerHTML = admins.length > 0
+        ? admins.map(a => `
+            <tr>
+              <td class="py-2 px-3 font-mono font-medium">${a.code}</td>
+              <td class="py-2 px-3 font-mono">${a.adminId}</td>
+              <td class="py-2 px-3">${a.name}</td>
+              <td class="py-2 px-3 text-apple-subtext">${a.roleTitle}</td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="4" class="py-3 px-3 text-center text-apple-subtext">管理員資料存放於 GAS 雲端試算表，前端不顯示預設帳密</td></tr>`;
 
       document.getElementById('previewScheduleTable').innerHTML = schedules.map(sch => `
         <tr>
@@ -2016,6 +2016,13 @@
       syncSelectedSlotWithSchedules();
       bindEvents();
       updateLoginDashboard();
+
+      // 開啟首頁即向 GAS 背景同步一次，讓未登入的學生也能看到即時剩餘座位數
+      GASCloudService.refreshFromCloud().then(() => {
+        syncSelectedSlotWithSchedules();
+        updateLoginDashboard();
+      });
+
       setInterval(updateLoginDashboard, 1000 * 30);
     });
   </script>
